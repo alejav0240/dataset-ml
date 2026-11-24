@@ -22,14 +22,24 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SCRIPTS_DIR = ROOT / "scripts"
+PIPELINE_DIRS = {
+    "procesar_sesion.py": ROOT / "pipeline_02_procesamiento",
+    "extraer_frames.py": ROOT / "pipeline_02_procesamiento",
+    "extraer_features.py": ROOT / "pipeline_02_procesamiento",
+    "preparar_anotacion.py": ROOT / "pipeline_03_anotacion",
+    "generar_preanotaciones.py": ROOT / "pipeline_03_anotacion",
+    "validar_dataset.py": ROOT / "pipeline_04_validacion",
+    "validar_guia_anotacion.py": ROOT / "pipeline_04_validacion",
+    "exportar_anotaciones.py": ROOT / "pipeline_05_exportacion",
+    "analizar_dataset.py": ROOT / "pipeline_06_analisis",
+}
 PYTHON_BIN = ROOT / ".venv" / "bin" / "python"
 if not PYTHON_BIN.exists():
     PYTHON_BIN = Path(sys.executable)
 
 
 def ejecutar_script(script_name: str, args: list[str]) -> int:
-    script_path = SCRIPTS_DIR / script_name
+    script_path = PIPELINE_DIRS[script_name] / script_name
     if not script_path.exists():
         print(f"[ERROR] Script no encontrado: {script_path}", file=sys.stderr)
         return 1
@@ -50,7 +60,12 @@ def cmd_crear(session_id: str, force: bool = False):
         return
 
     # Usar crear_estructura_dataset
-    cmd = [str(PYTHON_BIN), str(ROOT / "crear_estructura_dataset.py"), "--session", session_id]
+    cmd = [
+        str(PYTHON_BIN),
+        str(ROOT / "pipeline_01_ingesta" / "crear_estructura_dataset.py"),
+        "--session",
+        session_id,
+    ]
     if force:
         cmd.append("--force")
     subprocess.run(cmd)
@@ -163,7 +178,7 @@ def cmd_anotar(host: str, port: int, no_browser: bool):
     args = ["--host", host, "--port", str(port)]
     if no_browser:
         args.append("--no-browser")
-    tool_path = ROOT / "tools" / "anotador.py"
+    tool_path = ROOT / "pipeline_03_anotacion" / "anotador.py"
     try:
         return subprocess.run([str(PYTHON_BIN), str(tool_path), *args]).returncode
     except KeyboardInterrupt:
